@@ -1,0 +1,4 @@
+# The model only needs PyTorch (any version >= 1.12 works; 2.x recommended).
+torch>=1.12
+# Tests
+pytest>=7.0
