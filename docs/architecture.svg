@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="688" height="1666" viewBox="0 0 688 1666" role="img" aria-labelledby="title description">
+  <title id="title">A Transformer from scratch · Architecture and data flow</title>
+  <desc id="description">Input embedding × √d_model + positional encoding → Multi-head self-attention. Multi-head self-attention → Add + LayerNorm. Add + LayerNorm → Position-wise FFN. Position-wise FFN → Add + LayerNorm. Output embedding, shifted right + positional encoding → Masked multi-head self-attention. Masked multi-head self-attention → Add + LayerNorm. Add + LayerNorm → Encoder-decoder attention. Encoder-decoder attention → Add + LayerNorm. Add + LayerNorm → Position-wise FFN. Position-wise FFN → Add + LayerNorm. English tokens → Input embedding × √d_model + positional encoding. Spanish tokens, shifted right: ⟨start⟩ + target without its last token → Output embedding, shifted right + positional encoding. Add + LayerNorm → Encoder-decoder attention (K, V). Add + LayerNorm → Linear → softmax over Spanish vocab. Linear → softmax over Spanish vocab → next-token logits.</desc>
+  <style>
+    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
+    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
+    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
+    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
+    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
+    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
+    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
+    @media(prefers-color-scheme:dark){
+      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
+      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
+    }
+  </style>
+  <defs>
+    <g id="i-check" class="glyph"><circle cx="24" cy="24" r="20"/><path d="m14 24 7 7 14-15"/></g>
+    <g id="i-chip" class="glyph"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M17 17h14v14H17ZM17 3v6m14-6v6m-14 30v6m14-6v6M3 17h6m-6 14h6m30-14h6m-6 14h6"/></g>
+    <g id="i-doc" class="glyph"><path d="M10 4h19l9 9v31H10zM28 4v11h10M16 22h15M16 29h15M16 36h9"/></g>
+    <g id="i-filter" class="glyph"><path d="M4 7h40L29 25v13l-10 5V25ZM12 16h24"/></g>
+    <g id="i-graph" class="glyph"><path d="m12 13 13 11-14 12m14-12 11-15M25 24l12 11"/><circle cx="10" cy="11" r="6"/><circle cx="25" cy="24" r="6"/><circle cx="38" cy="8" r="5"/><circle cx="9" cy="38" r="5"/><circle cx="39" cy="37" r="6"/></g>
+    <g id="i-stack" class="glyph"><path d="M3 14 24 4l21 10-21 10ZM3 24l21 10 21-10M3 34l21 10 21-10"/></g>
+    <g id="i-tune" class="glyph"><path d="M5 10h21m10 0h7M5 24h7m10 0h21M5 38h19m10 0h9"/><circle cx="31" cy="10" r="5"/><circle cx="17" cy="24" r="5"/><circle cx="29" cy="38" r="5"/></g>
+  </defs>
+  <rect x="1" y="1" width="686" height="1664" rx="22" class="page"/>
+  <g transform="translate(26 26)">
+    <rect class="panel" x="8" y="462" width="306" height="929" rx="17"/>
+    <rect class="panel" x="322" y="100" width="306" height="781.01" rx="17"/>
+    <g class="gray"><path d="M474.69,261.28 C474.57,278.91 474.44,298.85 474.33,316.68" class="edge-bg"/><path d="M474.69,261.28 C474.57,278.91 474.44,298.85 474.33,316.68" class="edge"/><polygon class="arrow" points="477.94,316.55 474.26,326.82 470.73,316.5"/></g>
+    <g class="gray"><path d="M472.35,407.15 C470.87,440.37 468.7,489.22 467.1,525.22" class="edge-bg"/><path d="M472.35,407.15 C470.87,440.37 468.7,489.22 467.1,525.22" class="edge"/><polygon class="arrow" points="470.71,525.23 466.65,535.36 463.51,524.91"/></g>
+    <g class="gray"><path d="M463.99,607.94 C463.52,623.56 462.95,642.42 462.43,659.49" class="edge-bg"/><path d="M463.99,607.94 C463.52,623.56 462.95,642.42 462.43,659.49" class="edge"/><polygon class="arrow" points="466.04,659.46 462.13,669.65 458.84,659.25"/></g>
+    <g class="gray"><path d="M460.43,742.22 C460.24,753.59 460.02,766.52 459.81,778.78" class="edge-bg"/><path d="M460.43,742.22 C460.24,753.59 460.02,766.52 459.81,778.78" class="edge"/><polygon class="arrow" points="463.42,778.54 459.64,788.78 456.21,778.42"/></g>
+    <g class="gray"><path d="M163.22,623.47 C163.69,634.01 164.2,645.18 164.68,655.81" class="edge-bg"/><path d="M163.22,623.47 C163.69,634.01 164.2,645.18 164.68,655.81" class="edge"/><polygon class="arrow" points="168.27,655.46 165.14,665.91 161.07,655.79"/></g>
+    <g class="gray"><path d="M169.23,746.35 C169.84,756.56 170.51,767.76 171.15,778.45" class="edge-bg"/><path d="M169.23,746.35 C169.84,756.56 170.51,767.76 171.15,778.45" class="edge"/><polygon class="arrow" points="174.75,778.15 171.76,788.65 167.55,778.59"/></g>
+    <g class="gray"><path d="M174.63,861.34 C175.03,882.78 175.57,911.08 176.03,935.39" class="edge-bg"/><path d="M174.63,861.34 C175.03,882.78 175.57,911.08 176.03,935.39" class="edge"/><polygon class="arrow" points="179.63,935.24 176.22,945.61 172.42,935.38"/></g>
+    <g class="gray"><path d="M177,1026.35 C177,1036.56 177,1047.76 177,1058.45" class="edge-bg"/><path d="M177,1026.35 C177,1036.56 177,1047.76 177,1058.45" class="edge"/><polygon class="arrow" points="180.61,1058.34 177,1068.64 173.4,1058.34"/></g>
+    <g class="gray"><path d="M177,1141.3 C177,1151.44 177,1162.79 177,1173.67" class="edge-bg"/><path d="M177,1141.3 C177,1151.44 177,1162.79 177,1173.67" class="edge"/><polygon class="arrow" points="180.61,1173.33 177,1183.63 173.4,1173.33"/></g>
+    <g class="gray"><path d="M177,1256.3 C177,1266.44 177,1277.78 177,1288.66" class="edge-bg"/><path d="M177,1256.3 C177,1266.44 177,1277.78 177,1288.66" class="edge"/><polygon class="arrow" points="180.61,1288.32 177,1298.62 173.4,1288.32"/></g>
+    <g class="gray"><path d="M475,68.43 C475,90.77 475,120.86 475,147.59" class="edge-bg"/><path d="M475,68.43 C475,90.77 475,120.86 475,147.59" class="edge"/><polygon class="arrow" points="478.61,147.38 475,157.68 471.4,147.38"/></g>
+    <g class="gray"><path d="M161,430.49 C161,455.45 161,484.37 161,509.58" class="edge-bg"/><path d="M161,430.49 C161,455.45 161,484.37 161,509.58" class="edge"/><polygon class="arrow" points="164.61,509.31 161,519.61 157.4,509.31"/></g>
+    <g class="gray"><path d="M399.88,861.34 C358.02,884.95 301.41,916.86 255.72,942.62" class="edge-bg"/><path d="M399.88,861.34 C358.02,884.95 301.41,916.86 255.72,942.62" class="edge"/><polygon class="arrow" points="257.62,945.69 246.87,947.61 254.08,939.41"/></g>
+    <g class="gray"><path d="M177,1371.34 C177,1382.92 177,1396.2 177,1408.88" class="edge-bg"/><path d="M177,1371.34 C177,1382.92 177,1396.2 177,1408.88" class="edge"/><polygon class="arrow" points="180.61,1408.6 177,1418.9 173.4,1408.6"/></g>
+    <g class="gray"><path d="M177,1499.34 C177,1509.55 177,1520.75 177,1531.44" class="edge-bg"/><path d="M177,1499.34 C177,1509.55 177,1520.75 177,1531.44" class="edge"/><polygon class="arrow" points="180.61,1531.34 177,1541.64 173.4,1531.34"/></g>
+    <rect fill="var(--cluster)" x="407.5" y="104" width="135" height="34" rx="8"/><text x="475" y="126.6" class="head">Encoder × N</text>
+    <rect fill="var(--cluster)" x="92" y="466" width="138" height="34" rx="8"/><text x="161" y="488.6" class="head">Decoder × N</text>
+    <g class="violet"><rect class="node" x="341.5" y="162" width="267" height="99" rx="14"/><circle class="well" cx="372.5" cy="211.5" r="20"/><use xlink:href="#i-graph" transform="translate(359.3,198.3) scale(.55)"/><text x="496" y="194.5" class="main">Input embedding ×</text><text x="496" y="217.5" class="main">√d_model</text><text x="496" y="240.5" class="sub">+ positional encoding</text></g>
+    <g class="violet"><rect class="node" x="377" y="331" width="194" height="76" rx="14"/><circle class="well" cx="408" cy="369" r="20"/><use xlink:href="#i-chip" transform="translate(394.8,355.8) scale(.55)"/><text x="495" y="363.5" class="main">Multi-head</text><text x="495" y="386.5" class="sub">self-attention</text></g>
+    <g class="violet"><rect class="node" x="348.5" y="539.5" width="233" height="68" rx="14"/><circle class="well" cx="379.5" cy="573.5" r="20"/><use xlink:href="#i-chip" transform="translate(366.3,560.3) scale(.55)"/><text x="486" y="579.5" class="main">Add + LayerNorm</text></g>
+    <g class="blue"><rect class="node" x="345" y="674.01" width="232" height="68" rx="14"/><circle class="well" cx="376" cy="708.01" r="20"/><use xlink:href="#i-stack" transform="translate(362.8,694.81) scale(.55)"/><text x="482" y="714.01" class="main">Position-wise FFN</text></g>
+    <g class="violet"><rect class="node" x="342.5" y="793.01" width="233" height="68" rx="14"/><circle class="well" cx="373.5" cy="827.01" r="20"/><use xlink:href="#i-chip" transform="translate(360.3,813.81) scale(.55)"/><text x="480" y="833.01" class="main">Add + LayerNorm</text></g>
+    <g class="green"><rect class="node" x="27.5" y="524" width="267" height="99" rx="14"/><circle class="well" cx="58.5" cy="573.5" r="20"/><use xlink:href="#i-check" transform="translate(45.3,560.3) scale(.55)"/><text x="182" y="556.5" class="main">Output embedding,</text><text x="182" y="579.5" class="main">shifted right</text><text x="182" y="602.5" class="sub">+ positional encoding</text></g>
+    <g class="blue"><rect class="node" x="44.5" y="670.01" width="245" height="76" rx="14"/><circle class="well" cx="75.5" cy="708.01" r="20"/><use xlink:href="#i-filter" transform="translate(62.3,694.81) scale(.55)"/><text x="188" y="702.51" class="main">Masked multi-head</text><text x="188" y="725.51" class="sub">self-attention</text></g>
+    <g class="violet"><rect class="node" x="57.5" y="793.01" width="233" height="68" rx="14"/><circle class="well" cx="88.5" cy="827.01" r="20"/><use xlink:href="#i-chip" transform="translate(75.3,813.81) scale(.55)"/><text x="195" y="833.01" class="main">Add + LayerNorm</text></g>
+    <g class="violet"><rect class="node" x="64.5" y="950.01" width="225" height="76" rx="14"/><circle class="well" cx="95.5" cy="988.01" r="20"/><use xlink:href="#i-chip" transform="translate(82.3,974.81) scale(.55)"/><text x="198" y="982.51" class="main">Encoder-decoder</text><text x="198" y="1005.51" class="sub">attention</text></g>
+    <g class="violet"><rect class="node" x="60.5" y="1073.01" width="233" height="68" rx="14"/><circle class="well" cx="91.5" cy="1107.01" r="20"/><use xlink:href="#i-chip" transform="translate(78.3,1093.81) scale(.55)"/><text x="198" y="1113.01" class="main">Add + LayerNorm</text></g>
+    <g class="blue"><rect class="node" x="61" y="1188" width="232" height="68" rx="14"/><circle class="well" cx="92" cy="1222" r="20"/><use xlink:href="#i-stack" transform="translate(78.8,1208.8) scale(.55)"/><text x="198" y="1228" class="main">Position-wise FFN</text></g>
+    <g class="violet"><rect class="node" x="60.5" y="1303" width="233" height="68" rx="14"/><circle class="well" cx="91.5" cy="1337" r="20"/><use xlink:href="#i-chip" transform="translate(78.3,1323.8) scale(.55)"/><text x="198" y="1343" class="main">Add + LayerNorm</text></g>
+    <g class="ink"><rect class="node" x="374.5" y="0" width="201" height="68" rx="14"/><circle class="well" cx="405.5" cy="34" r="20"/><use xlink:href="#i-doc" transform="translate(392.3,20.8) scale(.55)"/><text x="496" y="40" class="main">English tokens</text></g>
+    <g class="ink"><rect class="node" x="23" y="308" width="276" height="122" rx="14"/><circle class="well" cx="54" cy="369" r="20"/><use xlink:href="#i-doc" transform="translate(40.8,355.8) scale(.55)"/><text x="182" y="340.5" class="main">Spanish tokens, shifted</text><text x="182" y="363.5" class="main">right:</text><text x="182" y="386.5" class="sub">⟨start⟩ + target</text><text x="182" y="409.5" class="sub">without its last token</text></g>
+    <g class="violet"><rect class="node" x="55" y="1423" width="244" height="76" rx="14"/><circle class="well" cx="86" cy="1461" r="20"/><use xlink:href="#i-tune" transform="translate(72.8,1447.8) scale(.55)"/><text x="198" y="1455.5" class="main">Linear → softmax</text><text x="198" y="1478.5" class="sub">over Spanish vocab</text></g>
+    <g class="ink"><rect class="node" x="64.5" y="1546" width="225" height="68" rx="14"/><circle class="well" cx="95.5" cy="1580" r="20"/><use xlink:href="#i-check" transform="translate(82.3,1566.8) scale(.55)"/><text x="198" y="1586" class="main">next-token logits</text></g>
+    <g class="gray"><rect class="pill" x="347.26" y="893.01" width="52" height="30" rx="10"/><text x="373.26" y="913.61" class="badge">K, V</text></g>
+  </g>
+</svg>
