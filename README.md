@@ -1,12 +1,6 @@
-# transformer-from-scratch
+# A Transformer from scratch
 
-A clean, educational PyTorch implementation of the original encoder-decoder
-Transformer from *Attention Is All You Need* (Vaswani et al., 2017), built
-piece by piece — scaled dot-product attention, multi-head attention, the
-position-wise feed-forward network, sinusoidal positional encoding, encoder and
-decoder layers, masking, teacher-forced training and autoregressive greedy
-decoding — and trained end to end on a toy English → Spanish translation task
-that fits on a laptop CPU in under ten seconds.
+Build and train the encoder-decoder Transformer from *Attention Is All You Need* (Vaswani et al., 2017) in PyTorch. A synthetic English-to-Spanish translation task lets you trace a sentence from tokenization through attention and greedy decoding on a laptop CPU.
 
 No `nn.Transformer`, no `nn.MultiheadAttention`: every component is written
 out so the code can be read top to bottom next to the paper.
@@ -28,13 +22,13 @@ Inside every block the key ideas are:
 
 | Idea | Formula / rule | Where |
 | --- | --- | --- |
-| Scaled dot-product attention | `Attention(Q,K,V) = softmax(QKᵀ / √d_k) V` | `transformer/attention.py` |
+| Scaled dot-product attention | $`\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V`$ | `transformer/attention.py` |
 | Multi-head attention | run `h` attentions on `h` learned projections, concatenate, project | `transformer/attention.py` |
-| Position-wise feed-forward | `FFN(x) = max(0, xW₁ + b₁)W₂ + b₂` (Linear → ReLU → Linear) | `transformer/feed_forward.py` |
-| Positional encoding | `PE(pos,2i) = sin(pos/10000^(2i/d))`, `PE(pos,2i+1) = cos(…)` | `transformer/positional_encoding.py` |
-| Residual + LayerNorm | `x = LayerNorm(x + Dropout(SubLayer(x)))` around every sub-layer | `transformer/layers.py` |
+| Position-wise feed-forward | $`\mathrm{FFN}(x)=\max(0,xW_1+b_1)W_2+b_2`$ (Linear → ReLU → Linear) | `transformer/feed_forward.py` |
+| Positional encoding | $`\mathrm{PE}(p,2i)=\sin(p/10000^{2i/d})`$<br>$`\mathrm{PE}(p,2i+1)=\cos(p/10000^{2i/d})`$ | `transformer/positional_encoding.py` |
+| Residual + LayerNorm | $`x^\prime=\mathrm{LayerNorm}(x+\mathrm{Dropout}(\mathrm{SubLayer}(x)))`$ around every sub-layer | `transformer/layers.py` |
 | Causal mask | position `t` may only attend to positions `≤ t` | `transformer/model.py` |
-| Teacher forcing / shift right | decoder input `<start> + target[:-1]`, labels `target[1:] + <end>` | `data.py`, `train.py` |
+| Teacher forcing / shift right | decoder input `full_tgt[:, :-1]`, labels `full_tgt[:, 1:]`. The full sequence includes `<start>` and `<end>`. | `data.py`, `train.py` |
 | Autoregressive inference | encoder once, decoder repeatedly on its own output | `translate.py` |
 
 The dataset is deliberately synthetic: a small `subject verb object [adverb]`
@@ -82,50 +76,11 @@ logits with `tgt_out`. `translate.py` reuses the same model but calls
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph ENC[Encoder × N]
-        direction TB
-        E1["Input embedding × √d_model<br/>+ positional encoding"] --> E2["Multi-head<br/>self-attention"]
-        E2 --> E3["Add + LayerNorm"]
-        E3 --> E4["Position-wise FFN"]
-        E4 --> E5["Add + LayerNorm"]
-    end
-    subgraph DEC[Decoder × N]
-        direction TB
-        D1["Output embedding, shifted right<br/>+ positional encoding"] --> D2["Masked multi-head<br/>self-attention"]
-        D2 --> D3["Add + LayerNorm"]
-        D3 --> D4["Encoder-decoder<br/>attention"]
-        D4 --> D5["Add + LayerNorm"]
-        D5 --> D6["Position-wise FFN"]
-        D6 --> D7["Add + LayerNorm"]
-    end
-    SRC[English tokens] --> E1
-    TGT["Spanish tokens, shifted right:<br/>⟨start⟩ + target without its last token"] --> D1
-    E5 -- K, V --> D4
-    D7 --> LIN["Linear → softmax<br/>over Spanish vocab"]
-    LIN --> OUT[next-token logits]
-```
+![A Transformer from scratch · Architecture and data flow](docs/architecture.svg)
 
 Training vs. inference data flow (⟨start⟩ / ⟨end⟩ are the special tokens):
 
-```mermaid
-sequenceDiagram
-    participant D as data.py
-    participant M as Transformer
-    participant L as loss
-    Note over D,L: training (one parallel pass, teacher forcing)
-    D->>M: src = "hello my friend"
-    D->>M: tgt_in = ⟨start⟩ hola mi amigo
-    M->>L: logits for all 4 positions
-    D->>L: tgt_out = hola mi amigo ⟨end⟩
-    Note over D,L: inference (translate.py, autoregressive)
-    D->>M: encode(src) → memory (once)
-    M->>M: decode(⟨start⟩) → hola
-    M->>M: decode(⟨start⟩ hola) → mi
-    M->>M: decode(⟨start⟩ hola mi) → amigo
-    M->>M: decode(⟨start⟩ hola mi amigo) → ⟨end⟩ (stop)
-```
+![The transformer learns all target positions in parallel and translates one token at a time.](docs/sequence.svg)
 
 ## Run it
 
