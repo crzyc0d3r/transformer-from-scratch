@@ -23,11 +23,11 @@ Inside every block the key ideas are:
 | Idea | Formula / rule | Where |
 | --- | --- | --- |
 | Scaled dot-product attention | $`\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V`$ | `transformer/attention.py` |
-| Multi-head attention | run `h` attentions on `h` learned projections, concatenate, project | `transformer/attention.py` |
+| Multi-head attention | run $`h`$ attention heads on $`h`$ learned projections, concatenate, project | `transformer/attention.py` |
 | Position-wise feed-forward | $`\mathrm{FFN}(x)=\max(0,xW_1+b_1)W_2+b_2`$ (Linear → ReLU → Linear) | `transformer/feed_forward.py` |
 | Positional encoding | $`\mathrm{PE}(p,2i)=\sin(p/10000^{2i/d})`$<br>$`\mathrm{PE}(p,2i+1)=\cos(p/10000^{2i/d})`$ | `transformer/positional_encoding.py` |
 | Residual + LayerNorm | $`x^\prime=\mathrm{LayerNorm}(x+\mathrm{Dropout}(\mathrm{SubLayer}(x)))`$ around every sub-layer | `transformer/layers.py` |
-| Causal mask | position `t` may only attend to positions `≤ t` | `transformer/model.py` |
+| Causal mask | position $`t`$ may attend only to positions $`j\le t`$ | `transformer/model.py` |
 | Teacher forcing / shift right | decoder input `full_tgt[:, :-1]`, labels `full_tgt[:, 1:]`. The full sequence includes `<start>` and `<end>`. | `data.py`, `train.py` |
 | Autoregressive inference | encoder once, decoder repeatedly on its own output | `translate.py` |
 
